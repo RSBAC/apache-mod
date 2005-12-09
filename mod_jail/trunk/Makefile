@@ -1,0 +1,17 @@
+all: apache2
+
+apache: 
+	apxs -cia -lrsbac mod_jail.c
+apache2:
+	apxs2 -cia -lrsbac mod_jail.c
+
+clean:
+	rm -f *.o
+	rm -f *.slo
+	rm -f *.loT
+	rm -f *.lo
+	
+distclean: clean
+	rm -f *.la
+
+.PHONY: clean distclean all

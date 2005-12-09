@@ -1,0 +1,33 @@
+			mod_jail
+
+What is it?
+
+	mod_jail is an adaptation of mod_chroot initially written by Hobbit
+	(see : http://core.segfault.pl/~hobbit/mod_chroot). It makes running 
+	apache in a jail implemented with the hardened syscall rsbac_jail.
+	You needn't create a special directory hierarchy.
+
+	mod_jail allows you to run Apache in a chroot jail with no additional
+	files. the rsbac_jail() is performed at the end of startup procedure - 
+	when all libraries are loaded and log files open. There are  still some
+	things you have to keep in mind - see below.
+
+	Of course, you need a RSBAC enabled kernel to use mod_jail.
+	See <http://www.rsbac.org/> or install a RSBAC enabled kernel from your
+	distribution. (De-facto, this module currently only run on Linux)
+
+Caveats
+
+	Running Apache (and CGI/Perl/PHP) inside a jail can be tricky. Read
+	CAVEATS for known problems and solutions.
+
+Restarting Apache
+
+	Once chrooted, Apache cannot access anything located above ChrootDir. For
+	that reason restarting Apache with 'apachectl reload', 'apachectl
+	graceful' or 'kill -HUP apache_pid' will not work as expected. Apache will
+	not be able to read its config file, open logs or load modules (unless you
+	put them inside the jail, but mod_jail is all about not doing that!).
+	Use 'apachectl stop' followed by 'apachectl start' to restart
+	mod_chroot-enabled Apache.
+
