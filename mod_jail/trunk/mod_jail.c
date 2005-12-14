@@ -1,4 +1,11 @@
 #include <httpd.h>
+#include <rsbac/types.h>
+ 
+#if !defined(RSBAC_VERSION_NR) || (RSBAC_VERSION_NR) < 66053 \
+	66053|| RSBAC_JAIL_VERSION != 1 
+#error Rsbac: Invalid Version. This version of mod_jail is \
+	compatible with RSBAC 1.2.5
+#endif
 
 #if defined(APACHE_RELEASE) && APACHE_RELEASE>10300000 \
 	&& APACHE_RELEASE<10399999
