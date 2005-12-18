@@ -141,52 +141,50 @@ static const char *cmd_jail_addr(cmd_parms *cmd, void *dummy, char *p1) {
 	    cfg->jail_rsbac_ip = addr.s_addr;
 	    return NULL;
 }
-static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, char *flag){
+static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, const char *flags){
 	 jail_srv_config *cfg = (jail_srv_config *)ap_get_module_config(cmd->server->module_config, &jail_module);
 		
-	 
-	if(ap_strcmp_match(flag, "allow_external_ipc") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_external_ipc;
-		return NULL;
-		}
- 	if(ap_strcmp_match(flag,"allow_all_net_family") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_all_net_family;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"allow_inet_raw") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_inet_raw;
-		return NULL;
-	}	
-	if(ap_strcmp_match(flag,"allow_inet_localhost") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_inet_localhost;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"JAIL_allow_dev_read") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_dev_read;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"allow_dev_write") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_dev_write;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"allow_dev_get_status") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_dev_get_status;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"allow_dev_mod_system") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_dev_mod_system;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"allow_tty_open") == 0){
-		cfg->jail_rsbac_flags |= JAIL_allow_tty_open;
-		return NULL;
-	}
-	return "RsbacJailFlags: Invalid Flag";	
+		
+	 while(flags[0])
+	 {
+			char *flag = ap_getword_conf(cmd->pool, &flags);
+			if(ap_strcmp_match(flag, "allow_external_ipc") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_external_ipc;
+				}
+			else if(ap_strcmp_match(flag,"allow_all_net_family") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_all_net_family;
+			}
+			else if(ap_strcmp_match(flag,"allow_inet_raw") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_inet_raw;
+			}	
+			else if(ap_strcmp_match(flag,"allow_inet_localhost") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_inet_localhost;
+			}
+			else if(ap_strcmp_match(flag,"JAIL_allow_dev_read") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_dev_read;
+			}
+			else if(ap_strcmp_match(flag,"allow_dev_write") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_dev_write;
+			}
+			else if(ap_strcmp_match(flag,"allow_dev_get_status") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_dev_get_status;
+			}
+			else if(ap_strcmp_match(flag,"allow_dev_mod_system") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_dev_mod_system;
+			}
+			else if(ap_strcmp_match(flag,"allow_tty_open") == 0){
+				cfg->jail_rsbac_flags |= JAIL_allow_tty_open;
+			}
+			else {
+			return "RsbacJailFlags: Invalid Flag";	
+			}
+			return NULL;
+	 }
 }
 static const command_rec jail_cmds[] = {
 	{ "JailDir", cmd_jail_dir, NULL, RSRC_CONF, TAKE1, "path to a new root directory"},
 	{ "RsbacJailAddr", cmd_jail_addr, NULL, RSRC_CONF, TAKE1, "limit to IP address"},
-	{ "RsbacJailFlags",cmd_jail_flags, NULL, RSRC_CONF, ITERATE, "set restrictions flags"},
+	{ "RsbacJailFlags",cmd_jail_flags, NULL, RSRC_CONF, RAW_ARGS, "set restrictions flags"},
 	{ NULL }
 };
 
