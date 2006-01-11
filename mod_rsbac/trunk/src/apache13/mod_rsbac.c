@@ -1,4 +1,3 @@
-#include <stdio.h>
 #include "httpd.h"
 #include "http_config.h"
 #include "http_core.h"
@@ -18,6 +17,7 @@
 #include <arpa/inet.h>
 #include <stdlib.h>
 #include "nls.h"
+#include "help.h"
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"
@@ -52,33 +52,6 @@ typedef struct {
 } rsbac_ctx_rec;
 #endif
 
-void str_rev (char * str);
-void uint_to_str(unsigned int n, char * str);
-void uint_to_str(unsigned int n, char * str) {
-    char c;
-    char * ptr = str;
-    *ptr = '\0';
-    if ( !n ) {
-        *ptr++ = '0';
-    } else {
-        while(n) {
-            *ptr++ = '0' + (n % 10);
-            n /= 10;
-        }
-    }
-    *ptr = '\0';
-    str_rev(str);
-}
-
-void str_rev (char * str) {
-    char c;
-    char * end = str + strlen(str) - 1;
-    for (;str < end; str++, end--) {
-        c = *str;
-        *str = *end;
-        *end = c;
-    }
-}
 int mod_rsbac_init_now() {
 	
 #ifndef EAPI
@@ -122,32 +95,30 @@ static int role_ct(request_rec * r) {
  rsbac_dir_config * dir = (rsbac_dir_config *) ap_get_module_config(r->per_dir_config,
                            &rsbac_module);
  int res;
- long tmp ;
  rsbac_rc_role_id_t role = 0;
  char *path;
  
  path = (char* )ap_palloc(r->pool, sizeof(r->filename)); 
  path = ap_make_dirstr_parent(r->pool, r->filename);    
-
- if (path != NULL)
+ const char *tmp = ap_table_get(dir->forced_role, path); 
+ if (tmp != NULL)
  {
-     role = (rsbac_rc_role_id_t ) atol(ap_table_get(dir->forced_role, path));
+     role = (rsbac_rc_role_id_t ) atol(tmp);
      res = rsbac_rc_change_role(role);
 
      if (res) 
      {
          ap_log_error(APLOG_MARK, APLOG_NOTICE | APLOG_NOERRNO , r->server,	
-                 "mod_rsbac: role change to %s denied by RC",
-                 ap_table_get(dir->forced_role, path));
-
-         // return DECLINED;   
+                 "mod_rsbac: role change to %ld denied by RC",
+                 role);
+          return DECLINED; //should we return forbidden  
      } 
-
-
-
+     ap_log_error(APLOG_MARK, APLOG_NOTICE | APLOG_NOERRNO , r->server,	
+             "mod_rsbac: role change to %ld granted by RC",
+            role);
+     return OK;
  }
- return OK;
-
+return DECLINED;
 }
 void mod_rsbac_init(server_rec *s, pool *p) {
     rsbac_srv_config *cfg = (rsbac_srv_config *)ap_get_module_config(s->module_config, &rsbac_module);
