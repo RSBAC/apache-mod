@@ -1,0 +1,26 @@
+                                   mod_jail
+
+Installing
+   
+   As root, make apache or make apache2 to compile and install for your apache.
+   You will need apxs(2) and the Apache headers. (apache-dev package usually)
+   For static module building please consult apache manual.
+
+Configuration
+
+   In httpd.conf. Remember that JailDir affects DocumentRoot: if you had
+   DocumentRoot pointing to "/var/www", you should now change it to "/" -
+   otherwise Apache will be looking for "/var/www" inside of your root.
+     
+     JailDir /var/www	
+     RsbacJailAddr 0.0.0.0
+   
+   To assign a role to serve a directory
+   
+   <Directory "/path/to/dir">
+     RsbacAssignRole 'Role Name'
+   </Directory>
+
+Finally, restart apache.
+
+Note this module is currently ONLY for testing purposes.

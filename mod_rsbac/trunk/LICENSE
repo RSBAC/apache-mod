@@ -1,0 +1,2 @@
+mod_jail has been taken from mod_chroot: http://core.segfault.pl/~hobbit/mod_chroot/
+and is released under the terms of the GPL-2.

@@ -1,0 +1,25 @@
+			mod_rsbac
+
+What is it?
+  
+  /*FIX ME*/
+  
+  Of course, you need a RSBAC enabled kernel to use mod_jail.
+	See <http://www.rsbac.org/> or install a RSBAC enabled kernel from your
+	distribution. (De-facto, this module currently only run on Linux)
+
+Caveats
+
+	Running Apache (and CGI/Perl/PHP) inside a jail can be tricky. Read
+	CAVEATS for known problems and solutions.
+
+Restarting Apache
+
+	Once chrooted, Apache cannot access anything located above ChrootDir. For
+	that reason restarting Apache with 'apachectl reload', 'apachectl
+	graceful' or 'kill -HUP apache_pid' will not work as expected. Apache will
+	not be able to read its config file, open logs or load modules (unless you
+	put them inside the jail, but mod_jail is all about not doing that!).
+	Use 'apachectl stop' followed by 'apachectl start' to restart
+	mod_chroot-enabled Apache.
+
