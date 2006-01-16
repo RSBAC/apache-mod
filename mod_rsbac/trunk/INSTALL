@@ -15,11 +15,16 @@ Configuration
      JailDir /var/www	
      RsbacJailAddr 0.0.0.0
    
-   To assign a role to serve a directory
+   To assign a role to serve a directory either by Name or by Role
    
    <Directory "/path/to/dir">
-     RsbacAssignRole 'Role Name'
+     RcRole Name  'Role Name'
    </Directory>
+  
+  <Directory "/path/to/dir2">
+     RcRole Number 4
+   </Directory>
+
 
 Finally, restart apache.
 

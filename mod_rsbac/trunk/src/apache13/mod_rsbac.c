@@ -3,6 +3,7 @@
 #include "http_core.h"
 #include "http_main.h"
 #include "http_log.h"
+
 #include <rsbac/types.h>
 #include <rsbac/rc_data_structures.h>
 #include <rsbac/getname.h>
@@ -12,10 +13,12 @@
 #include <rsbac/error.h>
 #include <rsbac/cap_getname.h>
 #include <rsbac/helpers.h>
+
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <stdlib.h>
+
 #include "nls.h"
 #include "help.h"
 
@@ -246,9 +249,11 @@ static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, const char *flags
 }
 
 static const char 
-*cmd_rsbac_role_assign(cmd_parms *cmd, rsbac_dir_config *dir_cfg, const char *role)
+*cmd_rsbac_role_assign(cmd_parms *cmd, rsbac_dir_config *dir_cfg, 
+                       const char *by, const char *role)
 {
     __u32 * role_array;
+    __u32 role_number;
     union rsbac_rc_target_id_t tid;
     union rsbac_rc_item_value_t value;
     rsbac_list_ta_number_t ta_number;
@@ -257,27 +262,42 @@ static const char
     char  store[16]; /*ugly isn't it?*/ 
    
     ta_number =  0;
+    role_number = atol(role); 
+    path =  ap_make_full_path(cmd->temp_pool,cmd->path,""); 
+    
     nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE, &tid, RI_name, 0, NULL, NULL);
     role_array = (__u32 *) ap_palloc(cmd->temp_pool, nr_roles * sizeof(__u32));
     
     if (role_array == NULL)
         error_exit(-ENOMEM);
     
-    nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE, &tid,RI_name, nr_roles, role_array, NULL);
+    nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE,
+                &tid,RI_name, nr_roles, role_array, NULL);
     
     for(i=0; i<nr_roles; i++)
     {
         tid.role = role_array[i];
-        if (rsbac_rc_get_item(ta_number, RT_ROLE, &tid, &tid, RI_name, &value, NULL) == 0){
-            if(ap_strcmp_match(value.name, role) == 0)
-            {
-                uint_to_str(role_array[i],store);
-                path =  ap_make_full_path(cmd->temp_pool,cmd->path,""); 
-                ap_table_set(dir_cfg->forced_role, path, store); 
+        if (ap_strcmp_match(by, "Name") == 0){
+            if (rsbac_rc_get_item(ta_number, RT_ROLE,
+                        &tid, &tid, RI_name, &value, NULL) == 0){
+                if(ap_strcmp_match(value.name, role) == 0)
+                {
+                    uint_to_str(role_array[i],store);
+                    ap_table_set(dir_cfg->forced_role, path, store); 
+                    return NULL;
+                }
             }
         }
-    }
-    return NULL;
+        if (ap_strcmp_match(by, "Number") == 0){
+            if(role_array[i] == role_number){
+                uint_to_str(role_array[i], store);
+                apr_table_set(dir_cfg->forced_role, path, store);
+                return NULL;
+            }
+        }
+    } 
+   /*Gonna be fixed soon : we don't know the source of error */
+    return "RcRole: Error in directive please check";
 
 }
 
@@ -286,7 +306,7 @@ static const command_rec rsbac_cmds[] = {
 	{ "JailDir", cmd_jail_dir, NULL, RSRC_CONF, TAKE1, "path to a new root directory"},
 	{ "RsbacJailAddr", cmd_jail_addr, NULL, RSRC_CONF, TAKE1, "limit to IP address"},
 	{ "RsbacJailFlags", cmd_jail_flags, NULL, RSRC_CONF, RAW_ARGS, "set restrictions flags"},
-	{ "RsbacAssignRole", cmd_rsbac_role_assign, NULL, ACCESS_CONF, TAKE1, "assign role per directory"},
+	{ "RcRole", cmd_rsbac_role_assign, NULL, ACCESS_CONF, TAKE2, "assign role per directory"},
 	{ NULL }
 };
 

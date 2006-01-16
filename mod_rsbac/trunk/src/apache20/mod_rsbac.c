@@ -1,4 +1,6 @@
 #include <dlfcn.h>
+#include <stdlib.h>
+
 #include "ap_config.h"
 #include "httpd.h"
 #include "http_config.h"
@@ -195,39 +197,57 @@ static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, char *flag){
 }
 
 static const char 
-*cmd_rsbac_role_assign(cmd_parms *cmd, rsbac_dir_config *dir_cfg, const char *role)
+*cmd_rsbac_role_assign(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
+                          const char *by, const char *role)
 {
     __u32 * role_array;
+    __u32 role_number;
     union rsbac_rc_target_id_t tid;
     union rsbac_rc_item_value_t value;
     rsbac_list_ta_number_t ta_number;
     int i, nr_roles,j;
     char *path ;
     char  store[16]; /*ugly isn't it?*/ 
-   
+
     ta_number =  0;
+    role_number = atol(role);
+    path =  ap_make_full_path(cmd->temp_pool,cmd->path,"");
+
     nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE, &tid, RI_name, 0, NULL, NULL);
     role_array = (__u32 *) apr_palloc(cmd->temp_pool, nr_roles * sizeof(__u32));
-    
+
     if (role_array == NULL)
         error_exit(-ENOMEM);
-    
-    nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE, &tid,RI_name, nr_roles, role_array, NULL);
-    
+
+    nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE,
+                &tid,RI_name, nr_roles, role_array, NULL);
+
     for(i=0; i<nr_roles; i++)
     {
         tid.role = role_array[i];
-        if (rsbac_rc_get_item(ta_number, RT_ROLE, &tid, &tid, RI_name, &value, NULL) == 0){
-            if(ap_strcmp_match(value.name, role) == 0)
-            {
-                uint_to_str(role_array[i],store);
-                path =  ap_make_full_path(cmd->temp_pool,cmd->path,""); 
-                apr_table_set(dir_cfg->forced_role, path, store); 
+
+        if (ap_strcmp_match(by, "Name") == 0){
+            if (rsbac_rc_get_item(ta_number, RT_ROLE,
+                        &tid, &tid, RI_name, &value, NULL) == 0){
+               
+                if(ap_strcmp_match(value.name, role) == 0)
+                {
+                    uint_to_str(role_array[i],store);
+                    apr_table_set(dir_cfg->forced_role, path, store);
+                    return NULL; /*we assisgn the first name matched */
+                }
             }
         }
+        if (ap_strcmp_match(by, "Number") == 0)
+        {
+            if(role_array[i] == role_number){
+                uint_to_str(role_array[i], store);
+                apr_table_set(dir_cfg->forced_role, path, store);
+                return NULL;
+            }
+        }           
     }
-    return NULL;
-
+  return "RcRole: Error in directive, please check";
 }							 
 static int mod_rsbac_init(apr_pool_t *p, apr_pool_t *plog, apr_pool_t *ptemp, server_rec *s) {
 rsbac_srv_config *cfg = (rsbac_srv_config *)ap_get_module_config(s->module_config, &rsbac_module);
@@ -269,7 +289,7 @@ static const command_rec rsbac_cmds[] = {
 	AP_INIT_TAKE1("JailDir", cmd_jail_dir, NULL, RSRC_CONF, "path to a new root directory"),
 	AP_INIT_TAKE1("RsbacJailAddr", cmd_jail_addr, NULL, RSRC_CONF, "limit to IP address"),
 	AP_INIT_ITERATE("RsbacJailFlags", cmd_jail_flags, NULL, RSRC_CONF, "set restriction flags"),
-	AP_INIT_TAKE1( "RsbacAssignRole", cmd_rsbac_role_assign, NULL, ACCESS_CONF,  "assign role per directory"),
+	AP_INIT_TAKE2( "RcRole", cmd_rsbac_role_assign, NULL, ACCESS_CONF,  "assign role Name|Number per directory"),
   { NULL }
 };
 
