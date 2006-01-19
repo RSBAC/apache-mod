@@ -25,7 +25,7 @@
 #include "apr.h"
 #include "apr_pools.h"
 
-#include "help.h"
+#include "helpers.h"
 #define MODULE_SIGNATURE "mod_rsbac/0.1"
 module AP_MODULE_DECLARE_DATA rsbac_module;
 
@@ -193,9 +193,9 @@ static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, const char *flag)
         }
         if(ap_strcmp_match(flag,"allow_dev_mod_system") == 0){
                 cfg->jail_rsbac_flags |= JAIL_allow_dev_mod_system;
-		return NULL;
-	}
-	if(ap_strcmp_match(flag,"allow_tty_open") == 0){
+		            return NULL;
+	      }
+	      if(ap_strcmp_match(flag,"allow_tty_open") == 0){
                 cfg->jail_rsbac_flags |= JAIL_allow_tty_open;
                 return NULL;
         }
@@ -204,7 +204,7 @@ static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, const char *flag)
 
 static const char *
 cmd_rc_role_assign_internal(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
-		const char *role, int by_name)
+		const char *role, const int by_name)
 {
 	__u32 * role_array;
 	__u32 role_number;
@@ -224,7 +224,7 @@ cmd_rc_role_assign_internal(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
 	role_array = (__u32 *) apr_palloc(cmd->temp_pool, nr_roles * sizeof(__u32));
 
 	if (role_array == NULL)
-		error_exit(-ENOMEM);
+		 return "Out of Memory"; 
 
 	nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE,
 			&tid,RI_name, nr_roles, role_array, NULL);
