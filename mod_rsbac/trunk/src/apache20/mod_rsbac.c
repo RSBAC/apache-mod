@@ -36,6 +36,7 @@ typedef struct {
 	rsbac_cap_vector_t jail_rsbac_max_caps;
 	rsbac_jail_scd_vector_t jail_rsbac_scd_get;
 	rsbac_jail_scd_vector_t jail_rsbac_scd_modify;
+  apr_table_t *role;
 } rsbac_srv_config;
 
 typedef struct {
@@ -255,6 +256,23 @@ cmd_rc_role_assign_internal(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
 }
 
 static const char *
+cmd_srv_role_assign_internal(cmd_parms *cmd, rsbac_srv_config *srv_cfg,
+		const char *role, const int by_name)
+{
+	__u32 * role_array;
+	__u32 role_number;
+	union rsbac_rc_target_id_t tid;
+	union rsbac_rc_item_value_t value;
+	rsbac_list_ta_number_t ta_number;
+	int i, nr_roles,j;
+	char * path ;
+	char  store[16]; /*ugly isn't it?*/ 
+
+	ta_number =  0;
+	role_number = atol(role);
+
+}  
+static const char *
 cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
                           const char *by, const char *role)
 {
@@ -268,7 +286,19 @@ cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
     return "Argument must be Role or Number";
 }							 
 
-
+static const char *
+cmd_rc_role_per_server(cmd_parms *cmd, rsbac_srv_config *srv_cfg,
+                          const char *by, const char *role)
+{
+    if (ap_strcmp_match(by, "Name") == 0){
+        return cmd_srv_role_assign_internal(cmd, srv_cfg, role, 1); 
+    }
+    if (ap_strcmp_match(by, "Number") == 0)
+    {
+        return cmd_srv_role_assign_internal(cmd, dir_srv, role, 0);   
+    }           
+    return "Argument must be Role or Number";
+}	
 static int mod_rsbac_init(apr_pool_t *p, apr_pool_t *plog,
 		apr_pool_t *ptemp, server_rec *s)
 {
@@ -317,7 +347,10 @@ static const command_rec rsbac_cmds[] = {
 			RSRC_CONF, "set restriction flags"),
 	AP_INIT_TAKE2( "RcRole", cmd_rc_role_per_dir, NULL, 
 			ACCESS_CONF,  "assign role Name|Number per directory"),
-	{ NULL }
+	AP_INIT_TAKE2( "PerServerRcRole", cmd_rc_role_per_server, NULL, 
+			ACCESS_CONF,  "assign role Name|Number per server"),
+	
+  { NULL }
 };
 
 module AP_MODULE_DECLARE_DATA rsbac_module = {
