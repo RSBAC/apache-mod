@@ -1,0 +1,24 @@
+Source: libapache-mod-rsbac
+Section: web
+Priority: optional
+Maintainer: Arnaud Patard <arnaud.patard@rtp-net.org>
+Build-Depends: debhelper (>= 4.2.20), apache-dev (>= 1.3.31), apache2-prefork-dev | apache2-threaded-dev, rsbac-dev
+Standards-Version: 3.7.2
+
+Package: libapache-mod-rsbac
+Architecture: any
+Depends: apache-common, ${shlibs:Depends}
+Description: Apache module for rsbac
+ mod_rsbac allows blablabla...
+ .
+ This Package includes the mod_rsbac Module for Apache Version 1.x
+
+Package: libapache2-mod-rsbac
+Architecture: any
+Depends: apache2-common, ${shlibs:Depends}
+Description: Apache module for rsbac
+ mod_rsbac allows blablabla...
+ .
+ This Package includes the mod_rsbac Module for Apache Version 2.x
+
+

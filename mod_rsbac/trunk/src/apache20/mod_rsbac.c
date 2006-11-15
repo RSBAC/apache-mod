@@ -1,6 +1,6 @@
-/* RSBAC-Header: kang@2006-01-17 17:24:28.724474$ */
 #include <dlfcn.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #include "ap_config.h"
 #include "httpd.h"
@@ -36,7 +36,7 @@ typedef struct {
 	rsbac_cap_vector_t jail_rsbac_max_caps;
 	rsbac_jail_scd_vector_t jail_rsbac_scd_get;
 	rsbac_jail_scd_vector_t jail_rsbac_scd_modify;
-  apr_table_t *role;
+	apr_table_t *role;
 } rsbac_srv_config;
 
 typedef struct {
@@ -47,7 +47,6 @@ typedef struct {
 typedef struct {
 	int initcount;
 } rsbac_ctx;
-
 
 int mod_rsbac_init_now(server_rec *s)
 {
@@ -80,7 +79,6 @@ static int role_ct(request_rec * r)
 	const char * tmp = apr_table_get(dir->forced_role, path);
 
 	if (tmp != NULL) {
-
 		res = rsbac_rc_get_current_role(&current);
 		role =  (rsbac_rc_role_id_t ) atol(apr_table_get(dir->forced_role, path));
 
@@ -102,28 +100,30 @@ static int role_ct(request_rec * r)
 		}
 	}
 	return DECLINED;
-
 }
 
-static void *rsbac_create_srv_config(apr_pool_t *p, server_rec *s) {
+static void *rsbac_create_srv_config(apr_pool_t *p, server_rec *s)
+{
 	rsbac_srv_config *cfg = apr_pcalloc(p, sizeof(rsbac_srv_config));
 	cfg->jail_dir=NULL;
-        /*We initialise some rsbac_jail args to defaults values */
-        cfg->jail_rsbac_flags = 0;
-        cfg->jail_rsbac_max_caps = -1;
-        cfg->jail_rsbac_scd_get = 0;
-        cfg->jail_rsbac_scd_modify = 0;
-					
+	/*We initialise some rsbac_jail args to defaults values */
+	cfg->jail_rsbac_flags = 0;
+	cfg->jail_rsbac_max_caps = -1;
+	cfg->jail_rsbac_scd_get = 0;
+	cfg->jail_rsbac_scd_modify = 0;
+
 	return cfg;
 }
 
-static void *rsbac_create_dir_config(apr_pool_t *p, char *dir) {
+static void *rsbac_create_dir_config(apr_pool_t *p, char *dir)
+{
 	rsbac_dir_config *cfg = (rsbac_dir_config *) apr_palloc(p, sizeof(rsbac_dir_config));
 	cfg->forced_role = apr_table_make(p, 4);
 	return cfg;
 }
 
-void *merge_rsbac_dir_configs (apr_pool_t *p, void *parent_dirv, void *subdirv) {
+void *merge_rsbac_dir_configs (apr_pool_t *p, void *parent_dirv, void *subdirv)
+{
 	rsbac_dir_config *parent_dir = (rsbac_dir_config *)parent_dirv;
 	rsbac_dir_config *subdir = (rsbac_dir_config *)subdirv;
 	rsbac_dir_config *new =
@@ -161,46 +161,45 @@ static const char *cmd_jail_addr(cmd_parms *cmd, void *dummy, const char *p1)
 		
 static const char *cmd_jail_flags(cmd_parms *cmd, void *dummy, const char *flag)
 {
-         rsbac_srv_config *cfg = (rsbac_srv_config *)ap_get_module_config(cmd->server->module_config, &rsbac_module);
+	rsbac_srv_config *cfg = (rsbac_srv_config *)ap_get_module_config(cmd->server->module_config, &rsbac_module);
 
-
-        if(ap_strcmp_match(flag, "allow_external_ipc") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_external_ipc;
-                return NULL;
-         }
-        if(ap_strcmp_match(flag,"allow_all_net_family") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_all_net_family;
-                return NULL;
-         }
-        if(ap_strcmp_match(flag,"allow_inet_raw") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_inet_raw;
-                return NULL;
-        }
-        if(ap_strcmp_match(flag,"allow_inet_localhost") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_inet_localhost;
-                return NULL;
-        }
-        if(ap_strcmp_match(flag,"JAIL_allow_dev_read") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_dev_read;
-                return NULL;
-        }
-        if(ap_strcmp_match(flag,"allow_dev_write") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_dev_write;
-                return NULL;
-        }
-        if(ap_strcmp_match(flag,"allow_dev_get_status") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_dev_get_status;
-                return NULL;
-        }
-        if(ap_strcmp_match(flag,"allow_dev_mod_system") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_dev_mod_system;
-		            return NULL;
-	      }
-	      if(ap_strcmp_match(flag,"allow_tty_open") == 0){
-                cfg->jail_rsbac_flags |= JAIL_allow_tty_open;
-                return NULL;
-        }
-        return "RsbacJailFlags: Invalid Flag";
+	if(ap_strcmp_match(flag, "allow_external_ipc") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_external_ipc;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_all_net_family") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_all_net_family;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_inet_raw") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_inet_raw;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_inet_localhost") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_inet_localhost;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"JAIL_allow_dev_read") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_dev_read;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_dev_write") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_dev_write;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_dev_get_status") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_dev_get_status;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_dev_mod_system") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_dev_mod_system;
+		return NULL;
+	}
+	if(ap_strcmp_match(flag,"allow_tty_open") == 0){
+		cfg->jail_rsbac_flags |= JAIL_allow_tty_open;
+		return NULL;
+	}
+	return "RsbacJailFlags: Invalid Flag";
 }
 
 static const char *
@@ -212,7 +211,7 @@ cmd_rc_role_assign_internal(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
 	union rsbac_rc_target_id_t tid;
 	union rsbac_rc_item_value_t value;
 	rsbac_list_ta_number_t ta_number;
-	int i, nr_roles,j;
+	int i, nr_roles;
 	char * path ;
 	char  store[16]; /*ugly isn't it?*/ 
 
@@ -225,7 +224,7 @@ cmd_rc_role_assign_internal(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
 	role_array = (__u32 *) apr_palloc(cmd->temp_pool, nr_roles * sizeof(__u32));
 
 	if (role_array == NULL)
-		 return "Out of Memory"; 
+		return "Out of Memory"; 
 
 	nr_roles = rsbac_rc_get_list(ta_number, RT_ROLE,
 			&tid,RI_name, nr_roles, role_array, NULL);
@@ -259,46 +258,45 @@ static const char *
 cmd_srv_role_assign_internal(cmd_parms *cmd, rsbac_srv_config *srv_cfg,
 		const char *role, const int by_name)
 {
-	__u32 * role_array;
 	__u32 role_number;
-	union rsbac_rc_target_id_t tid;
-	union rsbac_rc_item_value_t value;
 	rsbac_list_ta_number_t ta_number;
-	int i, nr_roles,j;
-	char * path ;
-	char  store[16]; /*ugly isn't it?*/ 
 
 	ta_number =  0;
 	role_number = atol(role);
 
+	return NULL;
 }  
+
 static const char *
 cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
-                          const char *by, const char *role)
+		const char *by, const char *role)
 {
-    if (ap_strcmp_match(by, "Name") == 0){
-        return cmd_rc_role_assign_internal(cmd, dir_cfg, role, 1); 
-    }
-    if (ap_strcmp_match(by, "Number") == 0)
-    {
-        return cmd_rc_role_assign_internal(cmd, dir_cfg, role, 0);   
-    }           
-    return "Argument must be Role or Number";
+	rsbac_dir_config *dir_cfg = (rsbac_dir_config *)_dir_cfg;
+	if (ap_strcmp_match(by, "Name") == 0){
+		return cmd_rc_role_assign_internal(cmd, dir_cfg, role, 1); 
+	}
+	if (ap_strcmp_match(by, "Number") == 0)
+	{
+		return cmd_rc_role_assign_internal(cmd, dir_cfg, role, 0);   
+	}           
+	return "Argument must be Role or Number";
 }							 
 
 static const char *
 cmd_rc_role_per_server(cmd_parms *cmd, rsbac_srv_config *srv_cfg,
-                          const char *by, const char *role)
+		const char *by, const char *role)
 {
-    if (ap_strcmp_match(by, "Name") == 0){
-        return cmd_srv_role_assign_internal(cmd, srv_cfg, role, 1); 
-    }
-    if (ap_strcmp_match(by, "Number") == 0)
-    {
-        return cmd_srv_role_assign_internal(cmd, dir_srv, role, 0);   
-    }           
-    return "Argument must be Role or Number";
+	rsbac_srv_config *srv_cfg = (rsbac_srv_config *)_srv_cfg;
+	if (ap_strcmp_match(by, "Name") == 0){
+		return cmd_srv_role_assign_internal(cmd, srv_cfg, role, 1); 
+	}
+	if (ap_strcmp_match(by, "Number") == 0)
+	{
+		return cmd_srv_role_assign_internal(cmd, srv_cfg, role, 0);   
+	}           
+	return "Argument must be Role or Number";
 }	
+
 static int mod_rsbac_init(apr_pool_t *p, apr_pool_t *plog,
 		apr_pool_t *ptemp, server_rec *s)
 {
@@ -349,8 +347,8 @@ static const command_rec rsbac_cmds[] = {
 			ACCESS_CONF,  "assign role Name|Number per directory"),
 	AP_INIT_TAKE2( "PerServerRcRole", cmd_rc_role_per_server, NULL, 
 			ACCESS_CONF,  "assign role Name|Number per server"),
-	
-  { NULL }
+
+	{ NULL }
 };
 
 module AP_MODULE_DECLARE_DATA rsbac_module = {

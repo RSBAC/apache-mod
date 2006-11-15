@@ -1,0 +1,17 @@
+LoadModule: rsbac_module /usr/lib/apache/1.3/mod_rsbac.so
+Directives:
+ JailDir
+Description: path to a new root directory
+LoadModule: rsbac_module /usr/lib/apache/1.3/mod_rsbac.so
+Directives:
+ RsbacJailAddr
+Description: limit to IP address
+LoadModule: rsbac_module /usr/lib/apache/1.3/mod_rsbac.so
+Directives:
+ RsbacJailFlags
+Description: set restrictions flags
+LoadModule: rsbac_module /usr/lib/apache/1.3/mod_rsbac.so
+Directives:
+ RcRole
+Description: assign role per directory
+

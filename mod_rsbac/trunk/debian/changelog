@@ -1,0 +1,7 @@
+libapache-mod-rsbac (0.1) unstable; urgency=low
+
+  * First version. Needs still some care.
+
+ -- Arnaud Patard <arnaud.patard@rtp-net.org>  Fri, 11 Aug 2006 23:11:01 +0200
+
+

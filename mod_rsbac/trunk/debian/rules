@@ -1,0 +1,52 @@
+#!/usr/bin/make -f
+
+configure: configure-stamp
+configure-stamp:
+	dh_testdir
+	touch configure-stamp
+
+build: configure-stamp build-stamp
+build-stamp:
+	dh_testdir
+	apxs  -ci -lrsbac mod_rsbac.c
+	apxs2 -ci -lrsbac -Wc,-fno-strict-aliasing mod_rsbac.c
+	touch build-stamp
+
+clean:
+	dh_testdir
+	dh_testroot
+	rm -f build-stamp configure-stamp
+
+	rm -f *.o *.so *.la *.lo *.o *.slo 
+	rm -rf .libs
+	
+	dh_clean
+
+install: build
+	dh_testdir
+	dh_testroot
+	dh_clean -k
+	dh_installdirs
+	dh_install
+
+binary-arch: build install
+	dh_testdir 
+	dh_testroot 
+	dh_installdocs 
+	dh_installexamples 
+	dh_installchangelogs 
+	dh_link
+	dh_strip
+	dh_compress
+	dh_fixperms 
+	dh_installdeb 
+	dh_shlibdeps
+	dh_gencontrol
+	dh_md5sums 
+	dh_builddeb 
+
+binary-indep:
+
+binary: binary-arch binary-indep
+
+.PHONY: build clean binary-arch binary install configure
