@@ -85,16 +85,16 @@ static int role_ct(request_rec * r)
 		if ((role == current) && (res == 0))
 			return OK;
 
-		res = rsbac_rc_change_role(role);
+		res = rsbac_rc_change_role(role, NULL);
 
 		if (res) {
 			ap_log_error(APLOG_MARK, APLOG_ERR ,0, r->server,	
-					"mod_rsbac: role change to %ld denied by RC , incompatible role while accesing %s",
+					"mod_rsbac: role change to %i denied by RC , incompatible role while accesing %s",
 					role, path);
 			return HTTP_FORBIDDEN;   
 		} else {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
-					"mod_rsbac: role change to %ld granted by RC",
+					"mod_rsbac: role change to %i granted by RC",
 					role);
 			return OK;
 		}
@@ -268,7 +268,7 @@ cmd_srv_role_assign_internal(cmd_parms *cmd, rsbac_srv_config *srv_cfg,
 }  
 
 static const char *
-cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
+cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *_dir_cfg,
 		const char *by, const char *role)
 {
 	rsbac_dir_config *dir_cfg = (rsbac_dir_config *)_dir_cfg;
@@ -283,7 +283,7 @@ cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
 }							 
 
 static const char *
-cmd_rc_role_per_server(cmd_parms *cmd, rsbac_srv_config *srv_cfg,
+cmd_rc_role_per_server(cmd_parms *cmd, rsbac_srv_config *_srv_cfg,
 		const char *by, const char *role)
 {
 	rsbac_srv_config *srv_cfg = (rsbac_srv_config *)_srv_cfg;
