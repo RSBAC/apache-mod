@@ -15,7 +15,6 @@
 #endif
 
 #if !defined(MODJAIL_APACHE_VERSION) && defined(AP_SERVER_BASEVERSION)
-#include "src/apache20/helpers.c"
 #include "src/apache20/mod_rsbac.c"
 // The line below makes apxs bootstrap symbol name detection work
 // module AP_MODULE_DECLARE_DATA chroot_module = {

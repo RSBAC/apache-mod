@@ -1,2 +1,5 @@
-mod_jail has been taken from mod_chroot: http://core.segfault.pl/~hobbit/mod_chroot/
-and is released under the terms of the GPL-2.
+mod_rsbac is inspired from mod_jail by Ang-St
+mod_jail is inspired from  mod_chroot: <http://core.segfault.pl/~hobbit/mod_chroot/>
+mod_rsbac is released under the terms of the GPL-2. You can find this license
+in this directory in the file `GPL-2'.
+In case this file was missing, please see <http://www.gnu.org/licenses/gpl.txt>

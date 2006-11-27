@@ -1,4 +1,4 @@
-                                   mod_jail
+                                   mod_rsbac
 
 Installing
    
@@ -6,7 +6,53 @@ Installing
    You will need apxs(2) and the Apache headers. (apache-dev package usually)
    For static module building please consult apache manual.
 
+   You also need to patch Apache with the RSBAC patch and configure it with:
+     # ./configure --with-rsbac --with-mpm=prefork --..usual arguments
+
 Configuration
+
+RC
+  See README for a description explaining how this module is working prior
+  to configuring it.
+
+  For demonstration purpose, I choose:
+	role apache-master: 79
+	role apache-worker: 80
+	role dir-1: 81
+	role vhost-1.com: 82
+
+  Create these roles in RSBAC (using rsbac_rc_role_menu, as security officier)
+  Create the corresponding types (rsbac_rc_type_menu) for dir-1 and vhost-1.com,
+  and give this type to your corresponding directories.
+  Set the apache-master role to the Apache binary (httpd) with RSBAC tools.
+  (using rsbac_fd_menu or attr_set_*, force role)
+
+  Grant the roles to access their associated types only.
+  Grant apache-master the permission to assign the apache-worker role.
+  Grant apache-worker the permission to switch role to dir-1 and vhost-1.com
+  (and others).
+
+
+  You need to define the apache-work role in the main configuration.
+	<IfModule prefork.c>
+		WorkerRole 80
+	</IfModule>
+
+  You can use RC either per directory either per virtualhost.
+  Roles can be either expressed by their number (recommanded)
+  or their name (will take the first name matching in the list !)
+  E.g.:
+	<Directory /var/www/mysite.com/>
+		RcRole 81
+		#or RcRole dir-1
+	</Directory>
+
+	<VirtualHost *:80>
+		PerServerRcRole 82
+		#or PerServerRcRole vhost-1.com
+	</VirtualHost>
+
+Jail
 
    In httpd.conf. Remember that JailDir affects DocumentRoot: if you had
    DocumentRoot pointing to "/var/www", you should now change it to "/" -
@@ -27,5 +73,3 @@ Configuration
 
 
 Finally, restart apache.
-
-Note this module is currently ONLY for testing purposes.

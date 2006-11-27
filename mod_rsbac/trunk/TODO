@@ -1,0 +1,6 @@
+- implement role password?
+- convert cmd_rc_role_per_dir to cmd_srv_rc_role_per_dir style.
+- remove the use of store and the unsafe uint_to..
+	- (snprintf?)
+	- (store the path and role into 2 vars ?)
+- port back to apache13
