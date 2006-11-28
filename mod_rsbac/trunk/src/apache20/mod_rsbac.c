@@ -332,10 +332,11 @@ cmd_rc_role_assign_internal(cmd_parms *cmd, rsbac_dir_config *dir_cfg,
 }
 
 static const char *
-cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *_dir_cfg,
+cmd_rc_role_per_dir(cmd_parms *cmd, void *dummy,
 		const char *role)
 {
-	rsbac_dir_config *dir_cfg = (rsbac_dir_config *)_dir_cfg;
+	rsbac_dir_config *dir_cfg = (rsbac_dir_config *)ap_get_module_config(cmd->context,
+			&rsbac_module);
 	rsbac_rc_role_id_t role_nr = 0;
 	role_nr = atol(role);	
 
@@ -348,7 +349,7 @@ cmd_rc_role_per_dir(cmd_parms *cmd, rsbac_dir_config *_dir_cfg,
 }
 
 static const char *
-cmd_rc_role_per_server(cmd_parms *cmd, rsbac_srv_config *_srv_cfg,
+cmd_rc_role_per_server(cmd_parms *cmd, void *dummy,
 		const char *role)
 {
 	server_rec *s = cmd->server;
