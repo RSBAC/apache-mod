@@ -8,7 +8,7 @@ What is it?
 	You needn't create a special directory hierarchy.
 
 	mod_jail allows you to run Apache in a chroot jail with no additional
-	files. the rsbac_jail() is performed at the end of startup procedure - 
+	files. the rsbac_jail() is performed at the end of start up procedure - 
 	when all libraries are loaded and log files open. There are  still some
 	things you have to keep in mind - see below.
 

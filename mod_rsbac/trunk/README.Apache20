@@ -10,7 +10,7 @@
    Unfortunately, MPMs are initialized after all "normal" Apache modules.
    This basically means that with mod_rsbac, MPM initialization is done
    after a rsbac_jail() call; when control is handed to MPM, Apache is already
-   inside a jail. And MPMs need to create some files during startup (at least
+   inside a jail. And MPMs need to create some files during start-up (at least
    one, a pidfile) - these have to be placed inside the jail. I suggest
    creating a special directory for these files inside your jail,
    /var/www/var/run:
@@ -61,7 +61,7 @@ AcceptMutex
                to a file (set with LockFile). If your Apache complains about  
                LockFile being unaccessible, try setting AcceptMutex to        
                sysvsem, posixsem or pthread. If your Apache doesn't support   
-               them, try flock or fcntl and see LockFile. Alternativly you can
+               them, try flock or fcntl and see LockFile. Alternatively you can
 	       add the directive :
 	       
 	       RsbacJailFlags allow_external_ipc 

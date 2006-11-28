@@ -21,7 +21,7 @@ RC
 	role dir-1: 81
 	role vhost-1.com: 82
 
-  Create these roles in RSBAC (using rsbac_rc_role_menu, as security officier)
+  Create these roles in RSBAC (using rsbac_rc_role_menu, as security officer)
   Create the corresponding types (rsbac_rc_type_menu) for dir-1 and vhost-1.com,
   and give this type to your corresponding directories.
   Set the apache-master role to the Apache binary (httpd) with RSBAC tools.
@@ -39,7 +39,7 @@ RC
 	</IfModule>
 
   You can use RC either per directory either per virtualhost.
-  Roles can be either expressed by their number (recommanded)
+  Roles can be either expressed by their number (recommended)
   or their name (will take the first name matching in the list !)
   E.g.:
 	<Directory /var/www/mysite.com/>

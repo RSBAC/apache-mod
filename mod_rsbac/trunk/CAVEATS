@@ -38,7 +38,7 @@ Shared libraries
    Nowadays, most programs require some shared libraries to run - libc.so is
    most common. You can see a list of shared libraries a program requires by
    running ldd /path/to/program. Loading of these libraries is done
-   automagically by ld.so at startup. mod_chroot doesn't interfere with this
+   automatically by ld.so at start-up. mod_chroot doesn't interfere with this
    mechanism.
 
    A program may also explicitly load a shared library by calling dlopen()

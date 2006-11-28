@@ -38,12 +38,12 @@ Shared libraries
    Nowadays, most programs require some shared libraries to run - libc.so is
    most common. You can see a list of shared libraries a program requires by
    running ldd /path/to/program. Loading of these libraries is done
-   automagically by ld.so at startup. mod_chroot doesn't interfere with this
+   automatically by ld.so at start up. mod_chroot doesn't interfere with this
    mechanism.
 
    A program may also explicitly load a shared library by calling dlopen()
-   and dlsym(). This might cause troubles in a chrooted environment - after a
-   process is chrooted, libraries (usually stored in /lib) might be no longer
+   and dlsym(). This might cause troubles in a chroot-ed environment - after a
+   process is chroot-ed, libraries (usually stored in /lib) might be no longer
    accessible. This doesn't happen very often, but if it does - there is a
    solution: you can preload these libraries before chrooting. Apache has a
    handy directive for that: LoadFile. This is what people reported on the
