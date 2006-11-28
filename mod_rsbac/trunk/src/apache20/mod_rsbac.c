@@ -120,7 +120,11 @@ static int role_ct(request_rec * r)
 			return OK;
 		}
 
+#if (RSBAC_VERSION_MAJOR == 1) && (RSBAC_VERSION_MID == 2)
+		res = rsbac_rc_change_role(role);
+#else
 		res = rsbac_rc_change_role(role, NULL);
+#endif
 
 		if (res) {
 			ap_log_error(APLOG_MARK, APLOG_ERR ,0, r->server,	
@@ -145,7 +149,11 @@ static int role_ct(request_rec * r)
 				role);
 			return OK;
 		}
+#if (RSBAC_VERSION_MAJOR == 1) && (RSBAC_VERSION_MID == 2)
+		res = rsbac_rc_change_role(role);
+#else
 		res = rsbac_rc_change_role(role, NULL);
+#endif
 		if (res) {
 			ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
 					"mod_rsbac: role change to %u denied by RC, incompatible role",
