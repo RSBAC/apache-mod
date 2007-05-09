@@ -424,7 +424,7 @@ static void register_hooks(apr_pool_t *p)
 	};
 
 	ap_hook_post_config(mod_rsbac_init, NULL, rsbacPost, APR_HOOK_REALLY_LAST);
-	ap_hook_fixups(role_ct, NULL, NULL, APR_HOOK_LAST);
+	ap_hook_fixups(role_ct, NULL, NULL, APR_HOOK_FIRST);
 }
 
 static const command_rec rsbac_cmds[] = {
