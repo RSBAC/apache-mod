@@ -1,9 +1,13 @@
-all: apache2
+APXS	:=	apxs
+
+all: apache2-next
 
 apache: 
-	apxs -ci -lrsbac mod_rsbac.c
+	${APXS} -ci -lrsbac mod_rsbac.c
 apache2:
-	apxs2 -ci -lrsbac mod_rsbac.c
+	${APXS} -ci -lrsbac mod_rsbac.c
+apache2-next:
+	${APXS} -ci -lrsbac -DKERNEL_NEXT mod_rsbac.c
 
 clean:
 	rm -f *.o

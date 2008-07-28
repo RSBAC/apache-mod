@@ -2,12 +2,26 @@
 
 Installing
    
-   As root, make apache or make apache2 to compile and install for your apache.
+   As root, make apache or make apache2 ormake apache2-next to compile and install for your apache.
+   apache2-next is the target for the latest linux kernels and RSBAC versions, so if apache2 target fails,
+   please try the apache2-next target.
    You will need apxs(2) and the Apache headers. (apache-dev package usually)
+   You may specify its location with the APXS variable, e.g.:
+   # make APXS=apxs2 apache-next
+   or
+   # make APXS=/usr/local/apache2/bin/axps apache-next
    For static module building please consult apache manual.
 
+   If you want a better protection:
    You also need to patch Apache with the RSBAC patch and configure it with:
      # ./configure --with-rsbac --with-mpm=prefork --..usual arguments
+   
+   This allow Apache's worker processes to set the virtual host role.
+   If you do not patch Apache, you will need to set the virtual host roles to
+   be compatible to each other, in other words, if a virtual host is fully compromised
+   the attack would be able to ask RSBAC to switch role to another virtual host during the request
+   and also compromise it. Again, if Apache is patched, this cannot happen, only the worker
+   process is allowed to switch to a virtual host role.
 
 Configuration
 
@@ -29,7 +43,7 @@ RC
 
   Grant the roles to access their associated types only.
   Grant apache-master the permission to assign the apache-worker role.
-  Grant apache-worker the permission to switch role to dir-1 and vhost-1.com
+  Grant apache-worker the permission to switch role to dir-1 and vhost-1.com (role compatible)
   (and others).
 
 

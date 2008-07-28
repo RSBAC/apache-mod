@@ -92,7 +92,7 @@ int mod_rsbac_init_now(server_rec *s)
 	return 0;
 }
 
-static int role_ct(request_rec * r)
+static int role_ct(request_rec *r)
 {
 	rsbac_dir_config * dir = (rsbac_dir_config *) ap_get_module_config(r->per_dir_config,
 			&rsbac_module);
@@ -127,7 +127,7 @@ static int role_ct(request_rec * r)
 #endif
 
 		if (res) {
-			ap_log_error(APLOG_MARK, APLOG_ERR ,0, r->server,	
+			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
 					"mod_rsbac: role change to %u denied by RC, incompatible role while accessing %s",
 					role, path);
 			return HTTP_FORBIDDEN;   
@@ -175,7 +175,12 @@ static void *rsbac_create_srv_config(apr_pool_t *p, server_rec *s)
 	cfg->jail_dir=NULL;
 	/*We initialise some rsbac_jail args to defaults values */
 	cfg->jail_rsbac_flags = 0;
+#ifdef KERNEL_NEXT
+	cfg->jail_rsbac_max_caps.cap[0] = (__u32) -1;
+	cfg->jail_rsbac_max_caps.cap[1] = (__u32) -1;
+#else
 	cfg->jail_rsbac_max_caps = -1;
+#endif
 	cfg->jail_rsbac_scd_get = 0;
 	cfg->jail_rsbac_scd_modify = 0;
 	cfg->forced_srv_role = 0;
@@ -424,7 +429,7 @@ static void register_hooks(apr_pool_t *p)
 	};
 
 	ap_hook_post_config(mod_rsbac_init, NULL, rsbacPost, APR_HOOK_REALLY_LAST);
-	ap_hook_fixups(role_ct, NULL, NULL, APR_HOOK_FIRST);
+	ap_hook_access_checker(role_ct, NULL, NULL, APR_HOOK_FIRST);
 }
 
 static const command_rec rsbac_cmds[] = {

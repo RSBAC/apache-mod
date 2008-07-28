@@ -1,4 +1,6 @@
-                                   mod_jail
+                                   mod_rsbac
+
+These are true for the JAIL functionality only.
 
 DNS lookups
 
