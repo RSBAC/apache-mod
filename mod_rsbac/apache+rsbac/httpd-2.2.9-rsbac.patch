@@ -86,7 +86,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
  
      mpm_state = AP_MPMQ_STARTING; /* for benefit of any hooks that run as this
                                     * child initializes
-@@ -666,6 +693,23 @@ static void child_main(int child_num_arg
+@@ -666,6 +693,22 @@ static void child_main(int child_num_arg
               */
              die_now = 1;
          }
@@ -94,12 +94,11 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
 +	if(die_now || shutdown_pending)
 +		continue;
 +#define MAX_MAINT_WAIT 20
-+	rsbac_rc_get_current_role(&current_role);
 +	sleep_count = 0;
-+	while (current_role != worker_role) {
++	while (rsbac_rc_get_current_role(&current_role) || current_role != worker_role) {
 +		if (sleep_count > MAX_MAINT_WAIT) {
 +			SAFE_ACCEPT(accept_mutex_off());
-+			clean_child_exit(0);
++			clean_child_exit(1);
 +			return;
 +		}
 +		sleep_count++;
@@ -132,7 +131,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
 +	    role_value.dummy = worker_role;
 +	    if (rsbac_set_attr(0, SW_RC, T_PROCESS, &tid, A_rc_role,
 +				    &role_value) < 0)
-+		    ap_log_error(APLOG_MARK, APLOG_NOERRNO|APLOG_DEBUG, 0, ap_server_conf,
++		    ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf,
 +				    "Couldn't set the RSBAC worker_role %lu to the new children.", worker_role);
 +	    else
 +		    ap_log_error(APLOG_MARK, APLOG_NOERRNO|APLOG_DEBUG, 0,
@@ -171,12 +170,12 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
 +			if (rsbac_get_attr(0, SW_RC, T_PROCESS, &tid, A_rc_role, &role_value, FALSE) >= 0) {
 +				if (role_value.rc_role != worker_role) {
 +					old_role = role_value.rc_role;
-+					role_value.dummy = worker_role;
-+    					ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, "perform_idle_server_maintenance() PID: %lu trying to set worker_role: %lu", tid.process, role_value.dummy);
++					role_value.rc_role = worker_role;
++    					ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, "perform_idle_server_maintenance() PID: %lu trying to set worker_role: %lu", tid.process, role_value.rc_role);
 +
 +					if (rsbac_set_attr(0, SW_RC, T_PROCESS, &tid,
 +								A_rc_role, &role_value) < 0)
-+						ap_log_error(APLOG_MARK, APLOG_NOERRNO|APLOG_DEBUG, 0, ap_server_conf,
++						ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf,
 +							"Couldn't set the RSBAC worker_role %lu to the new children.",
 +							worker_role);
 +					else
