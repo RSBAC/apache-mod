@@ -7,6 +7,7 @@
 #include "httpd.h"
 #include "http_config.h"
 #include "http_core.h"
+#include "http_request.h"
 #include "http_log.h"
 
 #include <rsbac/types.h>
@@ -92,21 +93,69 @@ int mod_rsbac_init_now(server_rec *s)
 	return 0;
 }
 
-static int role_ct(request_rec *r)
+static int role_ct_srv(request_rec *r)
 {
-	rsbac_dir_config * dir = (rsbac_dir_config *) ap_get_module_config(r->per_dir_config,
-			&rsbac_module);
 	rsbac_srv_config * srv = (rsbac_srv_config *) ap_get_module_config(r->server->module_config,
 			&rsbac_module);
 	int res = 0;
 	//char *tmp ;
 	rsbac_rc_role_id_t role = 0;
 	rsbac_rc_role_id_t current;
-	char *path;
-	path = (char* )apr_palloc(r->pool, sizeof(r->filename)); 
-	path = ap_make_dirstr_parent(r->pool, r->filename);    
+	const char * tmp;
 
-	const char * tmp = apr_table_get(dir->forced_role, path);
+	role = (rsbac_rc_role_id_t)srv->forced_srv_role;
+	res = rsbac_rc_get_current_role(&current);
+	if (res) {
+		ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
+				"mod_rsbac: getting current role failed with error %i!",
+				res);
+		return DECLINED;
+	}
+	if (role > 0) {
+		if ((role == current) && (res == 0)) {
+			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
+				"mod_rsbac: role still %u, keeping the same role for this children",
+				role);
+			return DECLINED;
+		}
+#if (RSBAC_VERSION_MAJOR == 1) && (RSBAC_VERSION_MID == 2)
+		res = rsbac_rc_change_role(role);
+#else
+		res = rsbac_rc_change_role(role, NULL);
+#endif
+		if (res) {
+			ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
+					"mod_rsbac: role change to %u denied by RC, incompatible role",
+					role);
+			return DECLINED;
+		} else {
+			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
+					"mod_rsbac: role change to %u granted by RC",
+					role);
+			return DECLINED;
+		}
+	} else {
+		ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
+				"mod_rsbac: no role change requested, current role is %u!",
+				current);
+	}
+	return DECLINED;
+}
+
+static int role_ct_dir(request_rec *r)
+{
+	rsbac_dir_config * dir = (rsbac_dir_config *) ap_get_module_config(r->per_dir_config,
+			&rsbac_module);
+	int res = 0;
+	//char *tmp ;
+	rsbac_rc_role_id_t role = 0;
+	rsbac_rc_role_id_t current;
+	char *path;
+	const char * tmp;
+
+	// path = (char* )apr_palloc(r->pool, sizeof(r->filename)); 
+	path = ap_make_dirstr_parent(r->pool, r->filename);    
+	tmp = apr_table_get(dir->forced_role, path);
 
 	/* per dir */
 	if (tmp != NULL) {
@@ -117,7 +166,7 @@ static int role_ct(request_rec *r)
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO, 0, r->server,
 					"mod_rsbac: role still %u, keeping the same role for this children",
 					role);
-			return OK;
+			return DECLINED;
 		}
 
 #if (RSBAC_VERSION_MAJOR == 1) && (RSBAC_VERSION_MID == 2)
@@ -130,40 +179,12 @@ static int role_ct(request_rec *r)
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
 					"mod_rsbac: role change to %u denied by RC, incompatible role while accessing %s",
 					role, path);
-			return HTTP_FORBIDDEN;   
+			return DECLINED;
 		} else {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
 					"mod_rsbac: role change to %u granted by RC",
 					role);
-			return OK;
-		}
-	}
-
-	/* per srv */
-	role = (rsbac_rc_role_id_t)srv->forced_srv_role;
-	if (role > 0) {
-		res = rsbac_rc_get_current_role(&current);
-		if ((role == current) && (res == 0)) {
-			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
-				"mod_rsbac: role still %u, keeping the same role for this children",
-				role);
-			return OK;
-		}
-#if (RSBAC_VERSION_MAJOR == 1) && (RSBAC_VERSION_MID == 2)
-		res = rsbac_rc_change_role(role);
-#else
-		res = rsbac_rc_change_role(role, NULL);
-#endif
-		if (res) {
-			ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
-					"mod_rsbac: role change to %u denied by RC, incompatible role",
-					role);
-			return HTTP_FORBIDDEN;
-		} else {
-			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
-					"mod_rsbac: role change to %u granted by RC",
-					role);
-			return OK;
+			return DECLINED;
 		}
 	}
 	return DECLINED;
@@ -428,8 +449,11 @@ static void register_hooks(apr_pool_t *p)
 		NULL
 	};
 
+	/* mod_rsbac_init cares for jail */
 	ap_hook_post_config(mod_rsbac_init, NULL, rsbacPost, APR_HOOK_REALLY_LAST);
-	ap_hook_access_checker(role_ct, NULL, NULL, APR_HOOK_FIRST);
+	/* Care for RC roles */
+	ap_hook_translate_name(role_ct_srv, NULL, NULL, APR_HOOK_LAST);
+	ap_hook_header_parser(role_ct_dir, NULL, NULL, APR_HOOK_FIRST);
 }
 
 static const command_rec rsbac_cmds[] = {
