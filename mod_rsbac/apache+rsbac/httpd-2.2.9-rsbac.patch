@@ -28,9 +28,9 @@ diff -urpN httpd-2.2.4/include/ap_config_auto.h.in httpd-2.2.4-rsbac/include/ap_
  /* Allow IPv4 connections on IPv6 listening sockets */
  #undef AP_ENABLE_V4_MAPPED
  
-diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/server/mpm/prefork/prefork.c
---- httpd-2.2.9/server/mpm/prefork/prefork.c	2008-05-31 13:58:46.000000000 +0200
-+++ httpd-2.2.9-rsbac-clean/server/mpm/prefork/prefork.c	2008-07-28 16:41:01.000000000 +0200
+diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm/prefork/prefork.c
+--- httpd-2.2.9/server/mpm/prefork/prefork.c	2009-06-13 12:08:38.000000000 +0200
++++ httpd-2.2.9-rsbac/server/mpm/prefork/prefork.c	2009-06-14 14:58:36.000000000 +0200
 @@ -49,6 +49,18 @@
  #include "ap_mmn.h"
  #include "apr_poll.h"
@@ -63,7 +63,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
  /* config globals */
  
  int ap_threads_per_child=0;         /* Worker threads per child */
-@@ -102,6 +120,10 @@ static int changed_limit_at_restart;
+@@ -102,6 +120,10 @@
  static int mpm_state = AP_MPMQ_STARTING;
  static ap_pod_t *pod;
  
@@ -74,7 +74,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
  /*
   * The max child slot ever assigned, preserved across restarts.  Necessary
   * to deal with MaxClients changes across AP_SIG_GRACEFUL restarts.  We
-@@ -474,6 +496,11 @@ static void child_main(int child_num_arg
+@@ -474,6 +496,11 @@
      ap_sb_handle_t *sbh;
      apr_bucket_alloc_t *bucket_alloc;
      int last_poll_idx = 0;
@@ -86,13 +86,12 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
  
      mpm_state = AP_MPMQ_STARTING; /* for benefit of any hooks that run as this
                                     * child initializes
-@@ -666,6 +693,22 @@ static void child_main(int child_num_arg
-              */
-             die_now = 1;
-         }
+@@ -553,6 +580,22 @@
+ 
+         (void) ap_update_child_status(sbh, SERVER_READY, (request_rec *) NULL);
+ 
 +#ifdef AP_ENABLE_RSBAC
-+	if(die_now || shutdown_pending)
-+		continue;
++	/* Make sure that we already have the worker role */
 +#define MAX_MAINT_WAIT 20
 +	sleep_count = 0;
 +	while (rsbac_rc_get_current_role(&current_role) || current_role != worker_role) {
@@ -106,10 +105,11 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
 +    		ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, "child not yet reset to worker role, current_role: %u, worker_role: %u", current_role, worker_role);
 +	}
 +#endif
-     }
-     clean_child_exit(0);
- }
-@@ -674,6 +718,10 @@ static void child_main(int child_num_arg
++
+         /*
+          * Wait for an acceptable connection to arrive.
+          */
+@@ -664,6 +707,10 @@
  static int make_child(server_rec *s, int slot)
  {
      int pid;
@@ -120,7 +120,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
  
      if (slot + 1 > ap_max_daemons_limit) {
          ap_max_daemons_limit = slot + 1;
-@@ -720,6 +768,22 @@ static int make_child(server_rec *s, int
+@@ -710,6 +757,22 @@
          return -1;
      }
  
@@ -143,7 +143,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
      if (!pid) {
  #ifdef HAVE_BINDPROCESSOR
          /* by default AIX binds to a single processor
-@@ -802,12 +866,47 @@ static void perform_idle_server_maintena
+@@ -792,12 +855,47 @@
  
      for (i = 0; i < ap_daemons_limit; ++i) {
          int status;
@@ -192,7 +192,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
              /* try to keep children numbers as low as possible */
              if (free_length < idle_spawn_rate) {
                  free_slots[free_length] = i;
-@@ -1457,6 +1556,36 @@ static const char *set_server_limit (cmd
+@@ -1449,6 +1547,36 @@
      return NULL;
  }
  
@@ -229,7 +229,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac-clean/serv
  static const command_rec prefork_cmds[] = {
  UNIX_DAEMON_COMMANDS,
  LISTEN_COMMANDS,
-@@ -1470,6 +1599,10 @@ AP_INIT_TAKE1("MaxClients", set_max_clie
+@@ -1462,6 +1590,10 @@
                "Maximum number of children alive at the same time"),
  AP_INIT_TAKE1("ServerLimit", set_server_limit, NULL, RSRC_CONF,
                "Maximum value of MaxClients for this run of Apache"),
