@@ -452,7 +452,7 @@ static void register_hooks(apr_pool_t *p)
 	/* mod_rsbac_init cares for jail */
 	ap_hook_post_config(mod_rsbac_init, NULL, rsbacPost, APR_HOOK_REALLY_LAST);
 	/* Care for RC roles */
-	ap_hook_translate_name(role_ct_srv, NULL, NULL, APR_HOOK_LAST);
+	ap_hook_map_to_storage(role_ct_srv, NULL, NULL, APR_HOOK_LAST);
 	ap_hook_header_parser(role_ct_dir, NULL, NULL, APR_HOOK_FIRST);
 }
 
