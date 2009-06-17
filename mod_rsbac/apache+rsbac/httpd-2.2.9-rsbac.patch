@@ -86,7 +86,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
  
      mpm_state = AP_MPMQ_STARTING; /* for benefit of any hooks that run as this
                                     * child initializes
-@@ -553,6 +580,21 @@
+@@ -553,6 +580,22 @@
  
          (void) ap_update_child_status(sbh, SERVER_READY, (request_rec *) NULL);
  
@@ -96,7 +96,8 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
 +	sleep_count = 0;
 +	while (!die_now && !shutdown_pending && (rsbac_rc_get_current_role(&current_role) || current_role != worker_role)) {
 +		if (sleep_count > MAX_MAINT_WAIT) {
-+			clean_child_exit(1);
++    			ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf, "child has not been reset to worker role, current_role: %u, worker_role: %u. Exiting child now.", current_role, worker_role);
++			clean_child_exit(0);
 +			return;
 +		}
 +		sleep_count++;
@@ -108,7 +109,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
          /*
           * Wait for an acceptable connection to arrive.
           */
-@@ -664,6 +706,10 @@
+@@ -664,6 +707,10 @@
  static int make_child(server_rec *s, int slot)
  {
      int pid;
@@ -119,7 +120,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
  
      if (slot + 1 > ap_max_daemons_limit) {
          ap_max_daemons_limit = slot + 1;
-@@ -710,6 +756,22 @@
+@@ -710,6 +757,22 @@
          return -1;
      }
  
@@ -142,7 +143,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
      if (!pid) {
  #ifdef HAVE_BINDPROCESSOR
          /* by default AIX binds to a single processor
-@@ -792,12 +854,47 @@
+@@ -792,12 +855,47 @@
  
      for (i = 0; i < ap_daemons_limit; ++i) {
          int status;
@@ -191,7 +192,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
              /* try to keep children numbers as low as possible */
              if (free_length < idle_spawn_rate) {
                  free_slots[free_length] = i;
-@@ -1449,6 +1546,36 @@
+@@ -1449,6 +1547,36 @@
      return NULL;
  }
  
@@ -228,7 +229,7 @@ diff -urpN httpd-2.2.9/server/mpm/prefork/prefork.c httpd-2.2.9-rsbac/server/mpm
  static const command_rec prefork_cmds[] = {
  UNIX_DAEMON_COMMANDS,
  LISTEN_COMMANDS,
-@@ -1462,6 +1589,10 @@
+@@ -1462,6 +1590,10 @@
                "Maximum number of children alive at the same time"),
  AP_INIT_TAKE1("ServerLimit", set_server_limit, NULL, RSRC_CONF,
                "Maximum value of MaxClients for this run of Apache"),
