@@ -127,7 +127,7 @@ static int role_ct_srv(request_rec *r)
 			ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
 					"mod_rsbac: role change to %u denied by RC, incompatible role",
 					role);
-			return DECLINED;
+			return HTTP_INTERNAL_SERVER_ERROR;
 		} else {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
 					"mod_rsbac: role change to %u granted by RC",
@@ -179,7 +179,7 @@ static int role_ct_dir(request_rec *r)
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
 					"mod_rsbac: role change to %u denied by RC, incompatible role while accessing %s",
 					role, path);
-			return DECLINED;
+			return HTTP_INTERNAL_SERVER_ERROR;
 		} else {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
 					"mod_rsbac: role change to %u granted by RC",
