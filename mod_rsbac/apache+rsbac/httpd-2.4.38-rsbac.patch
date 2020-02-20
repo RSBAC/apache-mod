@@ -1,0 +1,245 @@
+diff -ur apache2-2.4.6/configure.in apache2-2.4.6.mp/configure.in
+--- apache2-2.4.6/configure.in	2013-09-27 13:13:14.000000000 +0200
++++ apache2-2.4.6.mp/configure.in	2013-10-18 15:14:12.519785242 +0200
+@@ -740,6 +740,13 @@
+ ])
+ APACHE_SUBST(INSTALL_SUEXEC)
+ 
++AC_ARG_WITH(rsbac,
++APACHE_HELP_STRING(--with-rsbac,enable rsbac prefork role switch support),[
++  AC_DEFINE_UNQUOTED(AP_ENABLE_RSBAC, $withval, [enable rsbac prefork role switch support])
++  APR_ADDTO(LIBS, [-lrsbac])
++] )
++
++
+ dnl APR should go after the other libs, so the right symbols can be picked up
+ if test x${apu_found} != xobsolete; then
+   AP_LIBS="$AP_LIBS `$apu_config --avoid-ldap --link-libtool --libs`"
+diff -ur apache2-2.4.6/include/ap_config_auto.h.in apache2-2.4.6.mp/include/ap_config_auto.h.in
+--- apache2-2.4.6/include/ap_config_auto.h.in	2013-09-27 13:13:14.000000000 +0200
++++ apache2-2.4.6.mp/include/ap_config_auto.h.in	2013-10-18 15:14:12.551786090 +0200
+@@ -9,6 +9,9 @@
+ /* Allow modules to run hook after a fatal exception */
+ #undef AP_ENABLE_EXCEPTION_HOOK
+ 
++/* enable rsbac prefork role switch support */
++#undef AP_ENABLE_RSBAC
++
+ /* Allow IPv4 connections on IPv6 listening sockets */
+ #undef AP_ENABLE_V4_MAPPED
+ 
+diff -ur apache2-2.4.6/server/mpm/prefork/prefork.c apache2-2.4.6.mp/server/mpm/prefork/prefork.c
+--- apache2-2.4.6/server/mpm/prefork/prefork.c	2012-10-03 12:03:32.000000000 +0200
++++ apache2-2.4.6.mp/server/mpm/prefork/prefork.c	2013-10-18 15:19:17.108195715 +0200
+@@ -48,6 +48,18 @@
+ 
+ #include <stdlib.h>
+ 
++#ifdef AP_ENABLE_RSBAC
++#include <rsbac/types.h>
++#include <rsbac/rc_data_structures.h>
++#include <rsbac/getname.h>
++#include <rsbac/rc_getname.h>
++#include <rsbac/rc_types.h>
++#include <rsbac/syscalls.h>
++#include <rsbac/error.h>
++#include <rsbac/cap_getname.h>
++#include <rsbac/helpers.h>
++#endif
++
+ #ifdef HAVE_TIME_H
+ #include <time.h>
+ #endif
+@@ -84,6 +96,12 @@
+ #define HARD_THREAD_LIMIT 1
+ #endif
+ 
++#ifdef AP_ENABLE_RSBAC
++#ifndef MAX_ROLE_NUMBER
++#define MAX_ROLE_NUMBER 999999
++#endif
++#endif
++
+ /* config globals */
+ 
+ static int ap_daemons_to_start=0;
+@@ -95,5 +113,9 @@
+ static int server_limit = 0;
+ 
++#ifdef AP_ENABLE_RSBAC
++static unsigned int worker_role = 0;
++#endif
++
+ /* data retained by prefork across load/unload of the module
+  * allocated on first call to pre-config hook; located on
+  * subsequent calls to pre-config hook
+@@ -497,6 +519,11 @@
+ 
+     /* for benefit of any hooks that run as this child initializes */
+     retained->mpm->mpm_state = AP_MPMQ_STARTING;
++#ifdef AP_ENABLE_RSBAC
++    union rsbac_attribute_value_t role_value;
++    rsbac_rc_role_id_t current_role;
++    int sleep_count = 0;
++#endif
+ 
+     my_child_num = child_num_arg;
+     ap_my_pid = getpid();
+@@ -603,6 +630,22 @@
+ 
+         (void) ap_update_child_status(sbh, SERVER_READY, (request_rec *) NULL);
+ 
++#ifdef AP_ENABLE_RSBAC
++	/* Make sure that we already have the worker role */
++#define MAX_MAINT_WAIT 20
++	sleep_count = 0;
++	while (!die_now && !retained->mpm->shutdown_pending && (rsbac_rc_get_current_role(&current_role) || current_role != worker_role)) {
++		if (sleep_count > MAX_MAINT_WAIT) {
++    			ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf, "child has not been reset to worker role, current_role: %u, worker_role: %u. Exiting child now.", current_role, worker_role);
++			clean_child_exit(1);
++			return;
++		}
++		sleep_count++;
++		usleep(500000);
++    		ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, "child not yet reset to worker role, current_role: %u, worker_role: %u", current_role, worker_role);
++	}
++#endif
++
+         /*
+          * Wait for an acceptable connection to arrive.
+          */
+@@ -729,6 +772,10 @@
+ {
+     int bucket = slot % retained->mpm->num_buckets;
+     int pid;
++#ifdef AP_ENABLE_RSBAC
++    union rsbac_attribute_value_t role_value;
++    union rsbac_target_id_t tid;
++#endif
+ 
+     if (slot + 1 > retained->max_daemons_limit) {
+         retained->max_daemons_limit = slot + 1;
+@@ -774,6 +821,22 @@
+         return -1;
+     }
+ 
++#ifdef AP_ENABLE_RSBAC
++    /* Make sure we are now running this child as worker_role */
++    if (pid != 0) {
++	    tid.process = pid;
++	    role_value.dummy = worker_role;
++	    if (rsbac_set_attr(0, SW_RC, T_PROCESS, &tid, A_rc_role,
++				    &role_value) < 0)
++		    ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf,
++				    "Couldn't set the RSBAC worker_role %u to the new children.", worker_role);
++	    else
++		    ap_log_error(APLOG_MARK, APLOG_NOERRNO|APLOG_DEBUG, 0,
++				    ap_server_conf, "PID: %u set to worker_role: %u",
++				    tid.process, role_value.dummy);
++    }
++#endif
++
+     if (!pid) {
+         my_bucket = &all_buckets[bucket];
+ 
+@@ -832,6 +895,12 @@
+     int last_non_dead;
+     int total_non_dead;
+ 
++#ifdef AP_ENABLE_RSBAC
++    union rsbac_attribute_value_t role_value;
++    union rsbac_target_id_t tid;
++    unsigned int old_role;
++#endif
++
+     /* initialize the free_list */
+     free_length = 0;
+ 
+@@ -846,6 +915,38 @@
+             break;
+         ws = &ap_scoreboard_image->servers[i][0];
+         status = ws->status;
++
++#ifdef AP_ENABLE_RSBAC
++	/* If it's work has been completed,
++	 * Reset the children to the worker_role
++	 * (we take care about SERVER_READY children 
++	 * and KEEPALIVE children)
++	 */
++	if (status == SERVER_READY || status == SERVER_BUSY_KEEPALIVE) {
++		tid.process = ap_scoreboard_image->parent[i].pid; 
++		if (tid.process != 0)
++			if (rsbac_get_attr(0, SW_RC, T_PROCESS, &tid, A_rc_role, &role_value, FALSE) >= 0) {
++				if (role_value.rc_role != worker_role) {
++					old_role = role_value.rc_role;
++					role_value.rc_role = worker_role;
++    					ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, "perform_idle_server_maintenance() PID: %u trying to set worker_role: %u", tid.process, role_value.rc_role);
++
++					if (rsbac_set_attr(0, SW_RC, T_PROCESS, &tid,
++								A_rc_role, &role_value) < 0)
++						ap_log_error(APLOG_MARK, APLOG_ERR, 0, ap_server_conf,
++							"Couldn't set the RSBAC worker_role %u to the new children.",
++							worker_role);
++					else
++						ap_log_error(APLOG_MARK, APLOG_NOERRNO|APLOG_DEBUG, 0,
++							ap_server_conf,
++							"PID: %u reset to worker_role: %u was role %u",
++							tid.process, role_value.dummy, old_role);
++				}
++			} else
++    				ap_log_error(APLOG_MARK, APLOG_DEBUG, 0, ap_server_conf, "perform_idle_server_maintenance() FAILURE - PROCESS NOT FOUND? PID: %u trying to set worker_role: %u", tid.process, role_value.dummy);
++	}
++#endif 
++
+         if (status == SERVER_DEAD) {
+             /* try to keep children numbers as low as possible */
+             if (free_length < retained->idle_spawn_rate) {
+@@ -1522,6 +1623,36 @@
+     return NULL;
+ }
+ 
++#ifdef AP_ENABLE_RSBAC
++static const char *set_worker_role (cmd_parms *cmd, void *dummy, const char *arg)
++{
++	int temp_value;
++	const char *err = ap_check_cmd_context(cmd, GLOBAL_ONLY);
++
++	if (err != NULL){
++		return err;
++	}
++
++	temp_value = atoi(arg);
++	if (temp_value < 0 ){
++		ap_log_error(APLOG_MARK, APLOG_STARTUP, 0, NULL,
++				"WARNING: Require WorkerRole >= 0, using default: %u",
++				worker_role);
++		/* default is already set to 0 so just return */        
++		return NULL;
++	}
++	if (temp_value >= MAX_ROLE_NUMBER){
++		ap_log_error(APLOG_MARK, APLOG_STARTUP, 0, NULL,
++				"WARNING: Require WorkerRole <= %d, using default: %u",
++				MAX_ROLE_NUMBER, worker_role);
++		/* default is already set to 0 so just return */        
++		return NULL;
++	}
++	worker_role = temp_value;
++	return NULL;
++}
++#endif
++
+ static const command_rec prefork_cmds[] = {
+ LISTEN_COMMANDS,
+ AP_INIT_TAKE1("StartServers", set_daemons_to_start, NULL, RSRC_CONF,
+@@ -1536,6 +1667,10 @@
+               "Maximum number of children alive at the same time"),
+ AP_INIT_TAKE1("ServerLimit", set_server_limit, NULL, RSRC_CONF,
+               "Maximum value of MaxRequestWorkers for this run of Apache"),
++#ifdef AP_ENABLE_RSBAC
++AP_INIT_TAKE1("WorkerRole", set_worker_role, NULL, RSRC_CONF,
++              "Default worker role assigned to children (need to exist in RSBAC)"),
++#endif
+ AP_GRACEFUL_SHUTDOWN_TIMEOUT_COMMAND,
+ { NULL }
+ };
+Nur in apache2-2.4.6.mp/server/mpm/prefork: prefork.c~.
