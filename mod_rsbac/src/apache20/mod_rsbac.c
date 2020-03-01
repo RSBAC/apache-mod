@@ -124,10 +124,12 @@ static int role_ct_srv(request_rec *r)
 		res = rsbac_rc_change_role(role, NULL);
 #endif
 		if (res) {
+			/* if role cannot be changed, make client retry with same address - another child might be able to answer */
 			ap_log_error(APLOG_MARK, APLOG_ERR, 0, r->server,
-					"mod_rsbac: role change to %u denied by RC, incompatible role",
-					role);
-			return HTTP_INTERNAL_SERVER_ERROR;
+					"mod_rsbac: role change to %u denied by RC, incompatible role while accessing %s, forcing client to retry with temporary redirect",
+					role, r->hostname);
+			apr_table_addn(r->headers_out, "Location", r->unparsed_uri);
+			return HTTP_TEMPORARY_REDIRECT;
 		} else {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
 					"mod_rsbac: role change to %u granted by RC",
@@ -177,9 +179,10 @@ static int role_ct_dir(request_rec *r)
 
 		if (res) {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
-					"mod_rsbac: role change to %u denied by RC, incompatible role while accessing %s",
+					"mod_rsbac: role change to %u denied by RC, incompatible role while accessing %s, forcing client to retry with temporary redirect",
 					role, path);
-			return HTTP_INTERNAL_SERVER_ERROR;
+			apr_table_addn(r->headers_out, "Location", r->unparsed_uri);
+			return HTTP_TEMPORARY_REDIRECT;
 		} else {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG | APLOG_NOERRNO ,0, r->server,	
 					"mod_rsbac: role change to %u granted by RC",
