@@ -27,7 +27,7 @@
 #include "apr.h"
 #include "apr_pools.h"
 
-#define MODULE_SIGNATURE "mod_rsbac/0.1"
+#define MODULE_SIGNATURE "mod_rsbac/1.0"
 module AP_MODULE_DECLARE_DATA rsbac_module;
 
 typedef struct {
@@ -114,7 +114,7 @@ static int role_ct_srv(request_rec *r)
 	if (role > 0) {
 		if ((role == current) && (res == 0)) {
 			ap_log_error(APLOG_MARK, APLOG_DEBUG|APLOG_NOERRNO, 0, r->server,
-				"mod_rsbac: role still %u, keeping the same role for this children",
+				"mod_rsbac: role still %u, keeping the same role for this child",
 				role);
 			return DECLINED;
 		}
